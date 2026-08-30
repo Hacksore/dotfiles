@@ -1,3 +1,7 @@
+
+# Kiro CLI pre block. Keep at the top of this file.
+[[ -f "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh" ]] && builtin source "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh"
+
 # disable shell cheeck
 # shellcheck disable=SC2034
 # shellcheck disable=SC1091
@@ -134,3 +138,7 @@ esac
 # hack cli
 # shellcheck disable=SC2139
 alias hack="$HOME/dotfiles/packages/hack/src/cli.ts"
+
+
+# Kiro CLI post block. Keep at the bottom of this file.
+[[ -f "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.post.zsh" ]] && builtin source "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.post.zsh"

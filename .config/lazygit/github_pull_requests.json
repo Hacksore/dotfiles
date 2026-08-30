@@ -1,0 +1,74 @@
+{
+  "/Users/hacksore/code/bidwatch": [
+    {
+      "headRefName": "feat/refactor-likes",
+      "number": 165,
+      "title": "Refactor likes and better algo",
+      "state": "MERGED",
+      "checksState": "SUCCESS",
+      "url": "https://github.com/Hacksore/bidwatch/pull/165",
+      "headRepositoryOwner": "Hacksore"
+    }
+  ],
+  "/Users/hacksore/code/oghunt": [
+    {
+      "headRefName": "main",
+      "number": 116,
+      "title": "senior ai engineer pt 2",
+      "state": "MERGED",
+      "url": "https://github.com/Hacksore/oghunt/pull/116",
+      "headRepositoryOwner": "typesafeui"
+    },
+    {
+      "headRefName": "main",
+      "number": 115,
+      "title": "senior ai engineering fix",
+      "state": "MERGED",
+      "url": "https://github.com/Hacksore/oghunt/pull/115",
+      "headRepositoryOwner": "typesafeui"
+    },
+    {
+      "headRefName": "filters",
+      "number": 127,
+      "title": "filters",
+      "state": "CLOSED",
+      "checksState": "FAILURE",
+      "url": "https://github.com/Hacksore/oghunt/pull/127",
+      "headRepositoryOwner": "Hacksore"
+    },
+    {
+      "headRefName": "feat/pages",
+      "number": 125,
+      "title": "Pagination 📙",
+      "state": "MERGED",
+      "url": "https://github.com/Hacksore/oghunt/pull/125",
+      "headRepositoryOwner": "Hacksore"
+    },
+    {
+      "headRefName": "timezone",
+      "number": 124,
+      "title": "I hate timezones",
+      "state": "CLOSED",
+      "url": "https://github.com/Hacksore/oghunt/pull/124",
+      "headRepositoryOwner": "Hacksore"
+    },
+    {
+      "headRefName": "email",
+      "number": 122,
+      "title": "email",
+      "state": "MERGED",
+      "url": "https://github.com/Hacksore/oghunt/pull/122",
+      "headRepositoryOwner": "Hacksore"
+    },
+    {
+      "headRefName": "master",
+      "number": 1,
+      "title": "Fetching more data from Product Hunt",
+      "state": "MERGED",
+      "url": "https://github.com/Hacksore/oghunt/pull/1",
+      "headRepositoryOwner": "RossLitzenberger"
+    }
+  ],
+  "/Users/hacksore/code/pecansquare-calendar": null,
+  "/Users/hacksore/dotfiles": null
+}

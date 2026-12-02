@@ -126,3 +126,24 @@ function canary {
 	# remove xattr quaruatine
 	xattr -r -d com.apple.quarantine /Applications/Overlayed\ Canary.app
 }
+
+amp() {
+	case "${1-}" in
+	dev)
+		shift
+		set -- local run "$@"
+		;;
+	status | stop)
+		set -- local "$@"
+		;;
+	tail)
+		shift
+		set -- local logs --follow "$@"
+		;;
+	migrate)
+		shift
+		set -- local migration apply "$@"
+		;;
+	esac
+	aws amplifygen3 "$@"
+}

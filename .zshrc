@@ -23,7 +23,7 @@ export XDG_CONFIG_HOME="$HOME/.config"
 export HOMEBREW_NO_AUTO_UPDATE="1"
 
 # make path either linux or mac for brew
-if [ -d "/opt/homebrew/bin" ]; then
+if [ -x "/opt/homebrew/bin/brew" ]; then
   export HOMEBREW_PATH="/opt/homebrew"
   export HOMEBREW_REPOSITORY="/opt/homebrew"
 else
@@ -36,6 +36,10 @@ export HOMEBREW_CELLAR="$HOMEBREW_PATH/Cellar"
 export PATH="$HOMEBREW_PATH/bin:$HOMEBREW_PATH/sbin:$PATH"
 export MANPATH="$HOMEBREW_PATH/share/man:${MANPATH:-}"
 export INFOPATH="$HOMEBREW_PATH/share/info:${INFOPATH:-}"
+
+if [ -x "$HOMEBREW_PATH/bin/brew" ]; then
+  eval "$("$HOMEBREW_PATH/bin/brew" shellenv)"
+fi
 
 # force utf8
 export LC_ALL=en_US.UTF-8
@@ -140,4 +144,3 @@ esac
 # hack cli
 # shellcheck disable=SC2139
 alias hack="$HOME/dotfiles/packages/hack/src/cli.ts"
-eval "$(/opt/homebrew/bin/brew shellenv)"

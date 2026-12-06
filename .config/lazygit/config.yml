@@ -6,7 +6,7 @@ gui:
       - "#ffffff"
     selectedLineBgColor:
       - 'black'
-  authorColors:
+    authorColors:
       'Sean Boult': 'red'
   showBottomLine: false
   showCommandLog: false

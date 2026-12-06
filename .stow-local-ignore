@@ -1,4 +1,7 @@
 README.md
+^/\.agents$
+^/\.aws$
+^/\.codex$
 .git
 .github
 .devcontainer

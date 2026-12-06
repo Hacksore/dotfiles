@@ -41,9 +41,14 @@ if [ -x "$HOMEBREW_PATH/bin/brew" ]; then
   eval "$("$HOMEBREW_PATH/bin/brew" shellenv)"
 fi
 
-# force utf8
-export LC_ALL=en_US.UTF-8
-export LANG=en_US.UTF-8
+# Use the system's UTF-8 locale when en_US.UTF-8 is unavailable.
+if [[ $(LC_ALL=en_US.UTF-8 locale charmap 2>/dev/null) == UTF-8 ]]; then
+  export LC_ALL=en_US.UTF-8
+  export LANG=en_US.UTF-8
+elif [[ $(LC_ALL=C.UTF-8 locale charmap 2>/dev/null) == UTF-8 ]]; then
+  export LC_ALL=C.UTF-8
+  export LANG=C.UTF-8
+fi
 
 # load ohmyzsh
 source "$ZSH/oh-my-zsh.sh"
@@ -52,8 +57,10 @@ source "$ZSH/oh-my-zsh.sh"
 export STARSHIP_CONFIG="$HOME/dotfiles/.config/starship.toml"
 eval "$(starship init zsh)"
 
-# good fuzzy
-eval "$(fzf --zsh)"
+# Load fzf key bindings and completion when the Zsh line editor is active.
+if [[ -t 0 && -o zle ]] && command -v fzf >/dev/null; then
+  eval "$(fzf --zsh)"
+fi
 
 # load fnm
 if command -v fnm >/dev/null; then

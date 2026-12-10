@@ -1,6 +1,10 @@
 -- set this before lazy and core load
 vim.g.mapleader = " "
 
+if os.getenv("CI") then
+  require("hacksore.ci-deprecate")
+end
+
 -- Homebrew is often absent from PATH when Neovim runs from GUI apps (Cursor, Dock). nvim-treesitter
 -- needs the `tree-sitter` CLI (install: `brew install tree-sitter` or `npm i -g tree-sitter-cli`).
 -- Health reports "tree-sitter-cli not found" when `tree-sitter` is missing from PATH.

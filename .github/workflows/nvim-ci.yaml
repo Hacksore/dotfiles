@@ -38,11 +38,30 @@ jobs:
       - name: Check lint
         run: npx run-s lint:js lint:shell
 
-  nightly:
+  # Nightly stays a required check. The daily schedule is how this repo notices
+  # upstream breakage, so continue-on-error is not set. fail-fast is false so a
+  # nightly failure does not cancel the stable job.
+  nvim:
+    name: ${{ matrix.channel }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - channel: stable
+            nvim_bin: nvim-stable
+            test_args: ""
+          - channel: nightly
+            nvim_bin: nvim-nightly
+            test_args: "--nightly"
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
+      - name: Resolve Neovim versions
+        id: nvim
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/resolve-nvim-version.sh
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -56,70 +75,50 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ github.sha }}
+          # The previous key was only the commit SHA, and its restore-keys
+          # prefix matched every older build. setup-nvim.sh used to download
+          # releases/latest inside a RUN whose text never changed, so BuildKit
+          # could reuse a Neovim from before 0.13. The key now includes the
+          # resolved stable tag and nightly commit. The legacy prefix is only a
+          # fallback for apt/npm layers: the setup RUN embeds those versions, so
+          # a Neovim layer from another release does not match.
+          key: ${{ runner.os }}-nvim-${{ matrix.channel }}-${{ steps.nvim.outputs.stable_tag }}-${{ steps.nvim.outputs.nightly_sha }}-${{ hashFiles('Dockerfile', 'setup-nvim.sh', 'scripts/check-nvim-version.sh') }}
           restore-keys: |
+            ${{ runner.os }}-nvim-${{ matrix.channel }}-${{ steps.nvim.outputs.stable_tag }}-${{ steps.nvim.outputs.nightly_sha }}-
+            ${{ runner.os }}-nvim-${{ matrix.channel }}-
             ${{ runner.os }}-buildx-
+      - name: Prepare Docker layer cache
+        run: mkdir -p /tmp/.buildx-cache
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-      - name: Build Docker image for nightly
+      - name: Build Docker image (${{ matrix.channel }})
         uses: docker/build-push-action@v6
         with:
           context: .
           push: false
           load: true
-          tags: hacksore/nvim
-          cache-from: type=local,src=/tmp/.buildx-cache
-          cache-to: type=local,dest=/tmp/.buildx-cache-new,mode=max
-      - name: Move Docker cache
-        run: |
-          rm -rf /tmp/.buildx-cache
-          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
-      - name: Install dependencies
-        run: pnpm install
-      - name: Run tests with nightly channel (frozen)
-        run: pnpm hack test --nightly --frozen-lock
-      - name: Run tests with nightly channel
-        run: pnpm hack test --nightly
-
-  stable:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: "10.19.0"
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: "pnpm"
-      - name: Cache Docker layers
-        uses: actions/cache@v4
-        with:
-          path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Build Docker image for stable
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: false
-          load: true
           tags: hacksore/nvim:latest
+          build-args: |
+            NVIM_STABLE_VERSION=${{ steps.nvim.outputs.stable_tag }}
+            NVIM_NIGHTLY_VERSION=${{ steps.nvim.outputs.nightly_sha }}
           cache-from: type=local,src=/tmp/.buildx-cache
           cache-to: type=local,dest=/tmp/.buildx-cache-new,mode=max
       - name: Move Docker cache
         run: |
           rm -rf /tmp/.buildx-cache
           mv /tmp/.buildx-cache-new /tmp/.buildx-cache
+      - name: Print Neovim version
+        env:
+          NVIM_CHANNEL: ${{ matrix.channel }}
+          NVIM_BIN: ${{ matrix.nvim_bin }}
+          NVIM_EXPECTED: ${{ matrix.channel == 'stable' && steps.nvim.outputs.stable_tag || steps.nvim.outputs.nightly_sha }}
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint "$NVIM_BIN" hacksore/nvim:latest --version | tee "$RUNNER_TEMP/nvim-version.txt"
+          bash scripts/check-nvim-version.sh "$NVIM_CHANNEL" "$RUNNER_TEMP/nvim-version.txt" "$NVIM_EXPECTED"
       - name: Install dependencies
         run: pnpm install
-      - name: Run tests with stable channel (frozen)
-        run: pnpm hack test --frozen-lock
-      - name: Run tests with stable channel
-        run: pnpm hack test
+      - name: Run tests (${{ matrix.channel }}, frozen lockfile)
+        run: pnpm hack test ${{ matrix.test_args }} --frozen-lock
+      - name: Run tests (${{ matrix.channel }})
+        run: pnpm hack test ${{ matrix.test_args }}

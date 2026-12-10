@@ -15,10 +15,21 @@ RUN npm install -g pnpm tree-sitter-cli
 
 # copy setup script
 COPY setup-nvim.sh ./
+COPY scripts/check-nvim-version.sh ./check-nvim-version.sh
 COPY ./test ./test
 
+# These ARGs are referenced by the setup RUN, so BuildKit invalidates that
+# layer when the resolved Neovim version changes. Without them, releases/latest
+# and the moving nightly tag stay cached until this Dockerfile changes.
+ARG NVIM_STABLE_VERSION=latest
+ARG NVIM_NIGHTLY_VERSION=nightly
+
 # setup nvim
-RUN chmod +x setup-nvim.sh && ./setup-nvim.sh
+RUN chmod +x setup-nvim.sh \
+ && echo "Neovim build refs stable=${NVIM_STABLE_VERSION} nightly=${NVIM_NIGHTLY_VERSION}" \
+ && NVIM_STABLE_VERSION="${NVIM_STABLE_VERSION}" \
+    NVIM_NIGHTLY_VERSION="${NVIM_NIGHTLY_VERSION}" \
+    ./setup-nvim.sh
 
 # Prune stage - create a pruned workspace
 FROM base AS pruner

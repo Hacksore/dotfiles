@@ -34,6 +34,11 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
+      - name: Resolve Neovim stable version
+        id: nvim
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/resolve-nvim-version.sh
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Build runtime image
@@ -44,10 +49,13 @@ jobs:
           platforms: ${{ matrix.platform }}
           load: true
           tags: ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-${{ matrix.arch }}
+          build-args: |
+            NVIM_STABLE_VERSION=${{ steps.nvim.outputs.stable_tag }}
           cache-from: |
+            type=gha,scope=dotfiles-container-${{ matrix.arch }}-${{ steps.nvim.outputs.stable_tag }}
             type=gha,scope=dotfiles-container-${{ matrix.arch }}
             type=gha,scope=dotfiles-container
-          cache-to: type=gha,mode=max,scope=dotfiles-container-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=dotfiles-container-${{ matrix.arch }}-${{ steps.nvim.outputs.stable_tag }}
       - name: Smoke test runtime image
         env:
           IMAGE_TAG: ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-${{ matrix.arch }}
@@ -71,6 +79,14 @@ jobs:
             cat "${startup_log}" >&2
             exit 1
           fi
+      - name: Print Neovim version
+        env:
+          IMAGE_TAG: ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}-${{ matrix.arch }}
+          NVIM_STABLE_TAG: ${{ steps.nvim.outputs.stable_tag }}
+        run: |
+          set -euo pipefail
+          docker run --rm "${IMAGE_TAG}" nvim --version | tee "${RUNNER_TEMP}/nvim-version.txt"
+          bash scripts/check-nvim-version.sh stable "${RUNNER_TEMP}/nvim-version.txt" "${NVIM_STABLE_TAG}"
       - name: Login to Docker Hub
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: docker/login-action@v4
@@ -86,7 +102,10 @@ jobs:
           file: .container/Dockerfile
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          build-args: |
+            NVIM_STABLE_VERSION=${{ steps.nvim.outputs.stable_tag }}
           cache-from: |
+            type=gha,scope=dotfiles-container-${{ matrix.arch }}-${{ steps.nvim.outputs.stable_tag }}
             type=gha,scope=dotfiles-container-${{ matrix.arch }}
             type=gha,scope=dotfiles-container
       - name: Export image digest

@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import ora from "ora";
 import picocolors from "picocolors";
 import {
@@ -7,6 +9,46 @@ import {
   resolveContainerRuntime,
 } from "../constants.ts";
 import { runCommandWithOutput } from "../utils.ts";
+
+function sanitizeNvimRef(value: string, fallback: string): string {
+  if (/^(latest|nightly|v\d+\.\d+\.\d+|[0-9a-f]{40})$/.test(value)) {
+    return value;
+  }
+  return fallback;
+}
+
+function nvimBuildArgs(): string {
+  const envStable = process.env.NVIM_STABLE_VERSION;
+  const envNightly = process.env.NVIM_NIGHTLY_VERSION;
+  let stable = envStable;
+  let nightly = envNightly;
+
+  if (!stable || !nightly) {
+    const script = "scripts/resolve-nvim-version.sh";
+    if (fs.existsSync(script)) {
+      const result = spawnSync("bash", [script], {
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_OUTPUT: "" },
+      });
+      if (result.status === 0) {
+        const values = new Map<string, string>();
+        for (const line of (result.stdout ?? "").split("\n")) {
+          const index = line.indexOf("=");
+          if (index === -1) continue;
+          values.set(line.slice(0, index), line.slice(index + 1).trim());
+        }
+        stable = stable || values.get("stable_tag");
+        nightly = nightly || values.get("nightly_sha");
+      } else if (result.stderr) {
+        console.warn(result.stderr.trim());
+      }
+    }
+  }
+
+  stable = sanitizeNvimRef(stable || "latest", "latest");
+  nightly = sanitizeNvimRef(nightly || "nightly", "nightly");
+  return `--build-arg NVIM_STABLE_VERSION=${stable} --build-arg NVIM_NIGHTLY_VERSION=${nightly}`;
+}
 
 function formatElapsed(ms: number): string {
   const s = Math.floor(ms / 1000);
@@ -30,7 +72,7 @@ export async function handleBuild(options?: { runtime?: ContainerRuntime }) {
 
   try {
     const result = await runCommandWithOutput(
-      getContainerBuildCommand(runtime),
+      getContainerBuildCommand(runtime, nvimBuildArgs()),
     );
 
     clearInterval(interval);

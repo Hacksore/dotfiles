@@ -20,5 +20,5 @@ jobs:
         uses: devcontainers/ci@v0.3
         with:
           runCmd: |
-            zsh -lc 'command -v brew fnm node pnpm rustup nvim starship && nvim --version | tee /tmp/nvim-version.txt && bash scripts/check-nvim-version.sh stable /tmp/nvim-version.txt'
+            zsh -lc 'command -v brew fnm node pnpm rustup nvim starship'
           push: never

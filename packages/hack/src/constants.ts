@@ -32,17 +32,12 @@ export function getContainerRuntimeDisplayName(
   return CONTAINER_RUNTIME_DISPLAY_NAMES[runtime];
 }
 
-export function getContainerBuildCommand(
-  runtime: ContainerRuntime,
-  buildArgs = "",
-): string {
-  const extra = buildArgs ? ` ${buildArgs}` : "";
-
+export function getContainerBuildCommand(runtime: ContainerRuntime): string {
   if (runtime === "container") {
-    return `${runtime} build --os ${CONTAINER_OS} --arch ${CONTAINER_ARCH}${extra} --tag ${IMAGE_NAME} .`;
+    return `${runtime} build --os ${CONTAINER_OS} --arch ${CONTAINER_ARCH} --tag ${IMAGE_NAME} .`;
   }
 
-  return `${runtime} build --platform ${CONTAINER_PLATFORM}${extra} . -t ${IMAGE_NAME}`;
+  return `${runtime} build --platform ${CONTAINER_PLATFORM} . -t ${IMAGE_NAME}`;
 }
 
 export function getContainerRunCommand(

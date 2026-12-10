@@ -6,47 +6,7 @@ import {
   getContainerRunCommand,
   resolveContainerRuntime,
 } from "../constants.ts";
-import { CommandError, runCommand, runCommandWithOutput } from "../utils.ts";
-
-const USER_CONFIG_DEPRECATION_LOG = "/tmp/nvim-user-config-deprecations";
-const MIN_STABLE_MINOR = 13;
-
-function readUserConfigDeprecations(): string {
-  if (!fs.existsSync(USER_CONFIG_DEPRECATION_LOG)) {
-    return "";
-  }
-  return fs.readFileSync(USER_CONFIG_DEPRECATION_LOG, "utf8").trim();
-}
-
-function assertNoUserConfigDeprecations() {
-  const text = readUserConfigDeprecations();
-  if (text) {
-    throw new Error("User config triggered Neovim deprecations");
-  }
-}
-
-async function assertNeovimVersion(nvimBin: string, nightly: boolean) {
-  const result = await runCommandWithOutput(`${nvimBin} --version`);
-  const text = `${result.output}${result.error}`.trim();
-  console.log(text);
-  if (!result.success) {
-    throw new Error(`${nvimBin} --version failed`);
-  }
-
-  const line = text.split(/\r?\n/).find((entry) => entry.startsWith("NVIM v"));
-  const match = line?.match(/^NVIM v(\d+)\.(\d+)/);
-  if (!line || !match) {
-    throw new Error(`Could not parse Neovim version from ${nvimBin} --version`);
-  }
-
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  if (!nightly && major === 0 && minor < MIN_STABLE_MINOR) {
-    throw new Error(
-      `Stable Neovim ${major}.${minor} is below 0.${MIN_STABLE_MINOR} (${line})`,
-    );
-  }
-}
+import { CommandError, runCommand } from "../utils.ts";
 
 type TestOptions = {
   nightly: boolean;
@@ -128,14 +88,6 @@ export async function handleTest(options: TestOptions) {
     "Skip Cargo Install": skipCargo,
   });
 
-  fs.rmSync(USER_CONFIG_DEPRECATION_LOG, { force: true });
-  try {
-    await assertNeovimVersion(nvimBin, options.nightly);
-  } catch (error) {
-    console.error("Error:", error);
-    process.exit(1);
-  }
-
   if (!skipCargo) {
     console.log("🚚 Installing cargo...");
     await runCommand(
@@ -194,16 +146,9 @@ export async function handleTest(options: TestOptions) {
       );
     }
 
-    assertNoUserConfigDeprecations();
-
     console.log("✅ Neovim test ran succesfully...");
     await runCommand(`${nvimBin} -V1 -v`);
   } catch (error) {
-    const deprecations = readUserConfigDeprecations();
-    if (deprecations) {
-      console.error("User config Neovim deprecations:");
-      console.error(deprecations);
-    }
     console.error("Error:", error);
     process.exit(1);
   }

@@ -28,7 +28,7 @@ M.wait_for_diagnostics = function(bufnr, client_name)
   local aug = vim.api.nvim_create_augroup("WaitForDiagnostics", { clear = true })
   vim.api.nvim_create_autocmd("DiagnosticChanged", {
     group = aug,
-    buffer = bufnr,
+    buf = bufnr,
     callback = function()
       local diagnostics = vim.diagnostic.get(bufnr)
       for _, diag in ipairs(diagnostics) do

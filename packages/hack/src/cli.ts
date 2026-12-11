@@ -35,7 +35,12 @@ function addTestOptions(cmd: Command) {
       "use the remote dotfiles from github default branch",
       false,
     )
-    .option("-s, --skip-cargo [value]", "weahter to skip cargo install", false)
+    .addOption(
+      new Option(
+        "-s, --skip-cargo [value]",
+        "Cargo is included in the test image",
+      ).hideHelp(),
+    )
     .option("-n, --nightly", "use nightly for bleeding edge neovim")
     .allowUnknownOption();
 }
@@ -52,7 +57,6 @@ function transformContainerRuntimeOption(opts: {
 function transformTestOptions(opts: {
   frozenLock?: boolean | string;
   remote?: boolean;
-  skipCargo?: boolean | string;
   nightly?: boolean;
   runtime?: string;
 }) {
@@ -60,7 +64,6 @@ function transformTestOptions(opts: {
     nightly: Boolean(opts.nightly),
     frozenLock: parseFlagToBoolean(opts.frozenLock),
     remote: Boolean(opts.remote),
-    skipCargo: parseFlagToBoolean(opts.skipCargo),
     runtime: transformContainerRuntimeOption(opts),
   };
 }

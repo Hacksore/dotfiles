@@ -36,6 +36,14 @@ RUN pnpm install --frozen-lockfile
 # Runtime stage - copy everything from installer
 FROM base AS runner
 WORKDIR /app
+
+# Install the Rust toolchain once, before copying the CLI, fixtures, or config.
+ENV PATH="/root/.cargo/bin:${PATH}"
+RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
+    && sh /tmp/rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain nightly \
+    && rm /tmp/rustup-init.sh \
+    && cargo --version && rustc --version
+
 COPY --from=installer /app/ .
 
 # Debian's lua-busted modules for Neovim's embedded LuaJIT (linux/amd64).

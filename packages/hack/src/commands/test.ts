@@ -12,7 +12,6 @@ type TestOptions = {
   nightly: boolean;
   frozenLock: boolean;
   remote: boolean;
-  skipCargo: boolean;
   runtime?: ContainerRuntime;
 };
 
@@ -22,7 +21,6 @@ function getContainerTestArgs(options: TestOptions): string[] {
   if (options.nightly) args.push("--nightly");
   if (options.frozenLock) args.push("--frozen-lock");
   if (options.remote) args.push("--remote");
-  if (options.skipCargo) args.push("--skip-cargo");
 
   return args;
 }
@@ -76,7 +74,7 @@ export async function handleTest(options: TestOptions) {
     return;
   }
 
-  const { frozenLock, remote, skipCargo } = options;
+  const { frozenLock, remote } = options;
   const nvimBin = options.nightly ? "nvim-nightly" : "nvim-stable";
 
   // print a nice table of all the options enabled
@@ -85,17 +83,7 @@ export async function handleTest(options: TestOptions) {
     "Neovim Nightly": options.nightly,
     "Frozen Lockfile": frozenLock,
     "Remote Dotfiles": remote,
-    "Skip Cargo Install": skipCargo,
   });
-
-  if (!skipCargo) {
-    console.log("🚚 Installing cargo...");
-    await runCommand(
-      `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly`,
-    );
-
-    process.env.PATH = `${os.homedir()}/.cargo/bin:${process.env.PATH}`;
-  }
 
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "nvim-test-"));
   process.env.XDG_CONFIG_HOME = path.join(workspace, "config");

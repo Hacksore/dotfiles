@@ -45,6 +45,7 @@ export function getContainerRunCommand(
   args: string[],
 ): string {
   const testArgs = args.join(" ");
+  const color = process.stdout.isTTY && !process.env.NO_COLOR ? "1" : "0";
 
   if (runtime === "container") {
     const memory =
@@ -57,6 +58,7 @@ export function getContainerRunCommand(
       "run",
       "-e CI=1",
       "-e HACK_CONTAINER=1",
+      `-e NVIM_TEST_COLOR=${color}`,
       `--os ${CONTAINER_OS}`,
       `--arch ${CONTAINER_ARCH}`,
       `--memory ${memory}`,
@@ -74,6 +76,7 @@ export function getContainerRunCommand(
     "run",
     "-e CI=1",
     "-e HACK_CONTAINER=1",
+    `-e NVIM_TEST_COLOR=${color}`,
     "--rm",
     IMAGE_NAME,
     testArgs,

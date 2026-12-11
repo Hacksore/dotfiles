@@ -1,5 +1,5 @@
-describe("plugin maintenance", function()
-  it("completes the lazy update without failed tasks", function()
+describe("Plugin maintenance", function()
+  it("lazy.nvim finishes without failed tasks", function()
     local lazy = require("lazy")
     vim.cmd(vim.env.NVIM_FROZEN_LOCK == "1" and "Lazy! restore" or "Lazy! update")
     local failures = {}

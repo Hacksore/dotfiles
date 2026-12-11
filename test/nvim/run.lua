@@ -1,6 +1,6 @@
 -- Run Busted inside the initialized editor so specs can use its real buffers and clients.
 local function run()
-  arg = { [0] = "busted", "--verbose", "--output=gtest", assert(vim.env.NVIM_SPEC) }
+  arg = { [0] = "busted", "--verbose", "--output=test/nvim/reporter.lua", assert(vim.env.NVIM_SPEC) }
   require("busted.runner")({ standalone = false })
 end
 

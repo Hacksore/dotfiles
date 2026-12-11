@@ -1,7 +1,6 @@
 local M = {}
 
 local util = require("hacksore.utils.test.lsp")
-require("plenary.busted")
 
 local function test()
   print("⌛ Starting typescript LSP validation...")
@@ -21,7 +20,8 @@ local function test()
     print("  [" .. id .. "] " .. diag.message)
   end
 
-  assert.is_equal(diagnostics[1].message, "Type 'number' is not assignable to type 'string'.")
+  local expected = "Type 'number' is not assignable to type 'string'."
+  assert(diagnostics[1].message == expected, "Unexpected diagnostic: " .. diagnostics[1].message)
 
   print("✅ LSP validation completed successfully!\n")
 end

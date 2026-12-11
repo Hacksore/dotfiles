@@ -47,6 +47,18 @@ return {
       capabilities = require("blink.cmp").get_lsp_capabilities(),
     })
 
+    -- JDTLS's bundled bytecode tooling cannot run on Java 27 yet.
+    -- Pin only the language server to Homebrew's Java 21.
+    for _, prefix in ipairs({ "/opt/homebrew", "/usr/local" }) do
+      local java_home = prefix .. "/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
+      if vim.fn.executable(java_home .. "/bin/java") == 1 then
+        vim.lsp.config("jdtls", {
+          cmd_env = { JAVA_HOME = java_home },
+        })
+        break
+      end
+    end
+
     vim.lsp.config("rust_analyzer", {
       on_attach = function(client, bufnr)
         -- Parse rustfmt.toml to get tab_spaces setting

@@ -8,7 +8,9 @@ NVIM_BASE_DIR="$APP_DIR/nvim"
 
 # URLs for different nvim versions
 NIGHTLY_URL="https://github.com/neovim/neovim/releases/download/nightly/nvim-linux-x86_64.tar.gz"
-STABLE_URL="https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz"
+# Pin the stable tarball. releases/latest does not change this file when
+# GitHub moves the tag, so Docker would keep reusing a pre-0.13 layer.
+STABLE_URL="https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz"
 
 # Create separate directories for stable and nightly versions
 STABLE_DIR="$NVIM_BASE_DIR/stable"

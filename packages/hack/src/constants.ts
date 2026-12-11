@@ -45,7 +45,9 @@ export function getContainerRunCommand(
   args: string[],
 ): string {
   const testArgs = args.join(" ");
-  const color = process.stdout.isTTY && !process.env.NO_COLOR ? "1" : "0";
+  const supportsColor =
+    process.stdout.isTTY || process.env.GITHUB_ACTIONS === "true";
+  const color = supportsColor && !process.env.NO_COLOR ? "1" : "0";
 
   if (runtime === "container") {
     const memory =

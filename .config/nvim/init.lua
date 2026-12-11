@@ -38,6 +38,12 @@ end
 vim.g.loaded_netrwPlugin = 1
 vim.g.loaded_netrw = 1
 
+-- Locked versions of bufferline, toggleterm, and plenary still call this helper.
+-- Use Neovim's replacement until those plugins migrate to vim.nonnil.
+if vim.nonnil and vim.F then
+  vim.F.if_nil = vim.nonnil
+end
+
 require("hacksore.lazy")
 require("hacksore.core")
 

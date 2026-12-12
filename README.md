@@ -23,17 +23,23 @@ workflow.
 
 ## Testing Neovim Configs
 
-Run `pnpm test` to build the Linux test image and run the Busted integration suite.
-After building, use `pnpm hack test --nightly` for nightly Neovim or add
-`--frozen-lock` to exercise the plugin commits in `lazy-lock.json`. CI runs all
-four combinations. The tests need network access for plugin and Mason updates.
+Probably one of the only degens to setup testing for their neovim config in CI 😂.
 
-The runner installs the two language servers. The [maintenance specs](test/nvim/spec/maintenance_spec.lua) wait for lazy.nvim
-and the Mason registry to finish updating. The runner then starts a fresh headless Neovim with the updated plugins. The
-[editor specs](test/nvim/spec/editor_spec.lua) check startup messages and logs,
-open the TypeScript and Rust projects, and assert that each configured client
-reports the intentional type error. Add fixture-based checks there using the
-[shared LSP assertions](test/nvim/support/lsp.lua).
+As of now you can take a look at the following code snippets on how this works.
+
+- The test image uses `node:trixie-slim`, installs stable and nightly Neovim at build time, and runs `npx hack test` as its entrypoint. [Dockerfile](Dockerfile), [setup-nvim.sh](setup-nvim.sh)
+- The `hack` CLI builds the image and runs the tests. Inside the container, the runner installs the TypeScript and Rust language servers through Mason, runs both Busted suites in headless Neovim, then prints any Lazy lockfile changes. [CLI](packages/hack/src/cli.ts), [Container test runner](packages/hack/src/commands/test.ts)
+- Neovim disables the pager when `CI` is set. [Lazy setup](.config/nvim/lua/hacksore/lazy.lua#L1-L3)
+- GitHub Actions tests stable and nightly Neovim with both updated and frozen plugin versions. [Neovim CI](.github/workflows/nvim-ci.yaml)
+
+Testing locally is as easy as `pnpm test` with Docker running and the workspace dependencies installed. That builds the test image and runs the stable Neovim suite. After building, use `pnpm hack test --nightly` for nightly Neovim. Add `--frozen-lock` to restore the plugin commits from `lazy-lock.json` and fail if the lockfile changes. The suite needs network access for plugins and Mason packages.
+
+In CI here are some of the things these tests are for.
+
+- Neovim starts with clean messages and logs. [Editor specs](test/nvim/spec/editor_spec.lua)
+- `ts_ls` attaches to the TypeScript fixture and reports `TS2322`. [simple.ts](test/typescript/simple.ts)
+- `rust-analyzer` attaches to the Rust fixture and reports `E0308`. [main.rs](test/rust/src/main.rs)
+- lazy.nvim updates plugins or restores the pinned commits, and Mason updates its registry. [Maintenance specs](test/nvim/spec/maintenance_spec.lua), [lazy-lock.json](.config/nvim/lazy-lock.json)
 
 Demo
 [![asciicast](https://asciinema.org/a/748382.svg)](https://asciinema.org/a/748382?autoplay=1)

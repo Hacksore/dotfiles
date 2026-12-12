@@ -120,8 +120,8 @@ export async function handleTest(options: TestOptions) {
     fs.copyFileSync(originalLock, testLock);
   }
   await runSpec("maintenance");
+  await runSpec("editor");
   await runCommand(
     `diff -u --color=always ${originalLock} ${testLock}${frozenLock ? "" : " || test $? -eq 1"}`,
   );
-  await runSpec("editor");
 }

@@ -25,6 +25,7 @@ describe("Plugin maintenance", function()
 
     -- :MasonUpdate runs synchronously in a headless editor.
     vim.cmd.MasonUpdate()
+    ---@diagnostic disable-next-line: redundant-parameter
     assert.is_true(updated, failure or "MasonUpdate returned without updating the registry")
   end)
 end)

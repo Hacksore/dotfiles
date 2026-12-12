@@ -12,6 +12,8 @@ function M.assert_fixture(path, filetype, server, code)
     client = vim.lsp.get_clients({ bufnr = buf, name = server })[1]
     return client ~= nil
   end, 100)
+  -- The bundled luassert types omit the optional failure message.
+  ---@diagnostic disable-next-line: redundant-parameter
   assert.is_true(attached, server .. " did not attach to " .. path)
 
   local namespaces = {
@@ -28,10 +30,9 @@ function M.assert_fixture(path, filetype, server, code)
     end
     return false
   end, 100)
-  assert.is_true(
-    received,
-    ("%s expected %s in %s, got %s"):format(server, code, path, vim.inspect(vim.diagnostic.get(buf)))
-  )
+  local message = ("%s expected %s in %s, got %s"):format(server, code, path, vim.inspect(vim.diagnostic.get(buf)))
+  ---@diagnostic disable-next-line: redundant-parameter
+  assert.is_true(received, message)
 end
 
 return M

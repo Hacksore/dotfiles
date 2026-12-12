@@ -22,24 +22,18 @@ when they open the repository, while the runtime image is built from
 workflow.
 
 ## Testing Neovim Configs
-Probably one of the only degens to setup testing for their neovim config in CI 😂.
 
-As of now you can take a look at the following code snippets on how this works.
+Run `pnpm test` to build the Linux test image and run the Busted integration suite.
+After building, use `pnpm hack test --nightly` for nightly Neovim or add
+`--frozen-lock` to exercise the plugin commits in `lazy-lock.json`. CI runs all
+four combinations. The tests need network access for plugin and Mason updates.
 
-- [Dockerfile](/Dockerfile) that uses `node:trixie-slim` as the base image; [setup-nvim.sh](/setup-nvim.sh) installs stable and nightly Neovim during the image build, and the image `ENTRYPOINT` runs `npx hack test`
-- [`hack`](/packages/hack/src/cli.ts) CLI for building the docker image and testing it
-- [Container test runner](/packages/hack/src/commands/test.ts) (`hack test`): Mason LSP install, headless Neovim, and optional lazy lock diff
-- [`TestLSPTypescript` user command](/.config/nvim/lua/hacksore/test/typescript.lua) for asserting TypeScript diagnostics from the LSP
-- How you can [avoid pagers in neovim](/.config/nvim/lua/hacksore/lazy.lua#L1-L3)
-- [Running this in github action CI](/.github/workflows/nvim-ci.yaml)
-
-Testing locally is as easy as `pnpm test` and it will build the docker image and run the test command to validate the following.
-
-In CI here are some of the things these tests are for.
-- Neovim Lua config does not have any errors
-- Typescript LSP will attach to [simple.ts](/test/typescript/simple.ts) and validate diagnostics are emitted
-- Mason installs my plugins at their latest version on both nightly and stable
-- Mason also installs my current plugins at their frozen version ([`lazy-lock.json`](/.config/nvim/lazy-lock.json)) on both nightly and stable
+The runner installs the two language servers. The [maintenance specs](test/nvim/spec/maintenance_spec.lua) wait for lazy.nvim
+and the Mason registry to finish updating. The runner then starts a fresh headless Neovim with the updated plugins. The
+[editor specs](test/nvim/spec/editor_spec.lua) check startup messages and logs,
+open the TypeScript and Rust projects, and assert that each configured client
+reports the intentional type error. Add fixture-based checks there using the
+[shared LSP assertions](test/nvim/support/lsp.lua).
 
 Demo
 [![asciicast](https://asciinema.org/a/748382.svg)](https://asciinema.org/a/748382?autoplay=1)

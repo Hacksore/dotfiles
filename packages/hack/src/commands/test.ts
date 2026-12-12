@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import os from "node:os";
-import { mkdirp } from "fs-extra/esm";
+import path from "node:path";
 import {
   type ContainerRuntime,
   getContainerRunCommand,
@@ -12,7 +12,6 @@ type TestOptions = {
   nightly: boolean;
   frozenLock: boolean;
   remote: boolean;
-  skipCargo: boolean;
   runtime?: ContainerRuntime;
 };
 
@@ -22,7 +21,6 @@ function getContainerTestArgs(options: TestOptions): string[] {
   if (options.nightly) args.push("--nightly");
   if (options.frozenLock) args.push("--frozen-lock");
   if (options.remote) args.push("--remote");
-  if (options.skipCargo) args.push("--skip-cargo");
 
   return args;
 }
@@ -76,7 +74,7 @@ export async function handleTest(options: TestOptions) {
     return;
   }
 
-  const { frozenLock, remote, skipCargo } = options;
+  const { frozenLock, remote } = options;
   const nvimBin = options.nightly ? "nvim-nightly" : "nvim-stable";
 
   // print a nice table of all the options enabled
@@ -85,71 +83,45 @@ export async function handleTest(options: TestOptions) {
     "Neovim Nightly": options.nightly,
     "Frozen Lockfile": frozenLock,
     "Remote Dotfiles": remote,
-    "Skip Cargo Install": skipCargo,
   });
 
-  if (!skipCargo) {
-    console.log("🚚 Installing cargo...");
-    await runCommand(
-      `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain nightly`,
-    );
-
-    process.env.PATH = `${os.homedir()}/.cargo/bin:${process.env.PATH}`;
-  }
-
-  const homeDir = os.homedir();
-  mkdirp(`${homeDir}/.config`);
-
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "nvim-test-"));
+  process.env.XDG_CONFIG_HOME = path.join(workspace, "config");
+  process.env.XDG_DATA_HOME = path.join(workspace, "data");
+  process.env.XDG_CACHE_HOME = path.join(workspace, "cache");
+  const configDir = path.join(process.env.XDG_CONFIG_HOME, "nvim");
   if (remote) {
     await runCommand(
-      `git clone https://github.com/Hacksore/dotfiles.git /app/remote-dotfiles`,
-    );
-
-    await runCommand(
-      `ln -s /app/remote-dotfiles/.config/nvim $HOME/.config/nvim`,
-    );
-  } else {
-    await runCommand(
-      `ln -s /app/localdotfiles/.config/nvim $HOME/.config/nvim`,
+      "git clone https://github.com/Hacksore/dotfiles.git /app/remote-dotfiles",
     );
   }
+  const source = remote ? "/app/remote-dotfiles" : "/app/localdotfiles";
+  fs.cpSync(path.join(source, ".config/nvim"), configDir, { recursive: true });
 
-  // copy the old lack file to a new copy
-  fs.copyFileSync(
-    `${homeDir}/.config/nvim/lazy-lock.json`,
-    `${homeDir}/.config/nvim/lazy-lock.original.json`,
+  process.env.NVIM_FROZEN_LOCK = frozenLock ? "1" : "0";
+
+  const runSpec = async (name: string) => {
+    process.env.XDG_STATE_HOME = path.join(workspace, name);
+    process.env.NVIM_SPEC = `test/nvim/spec/${name}_spec.lua`;
+    await runCommand(
+      `timeout 15m ${nvimBin} --headless -V1${workspace}/${name}.log --cmd "lua require('test.nvim.support.startup')" -c "luafile test/nvim/run.lua"`,
+    );
+  };
+
+  process.env.XDG_STATE_HOME = path.join(workspace, "bootstrap");
+  // Headless MasonInstall waits for both packages and exits nonzero on failure.
+  await runCommand(
+    `timeout 10m ${nvimBin} --headless -c "MasonInstall typescript-language-server rust-analyzer" -c 'if v:errmsg != "" | cquit 1 | endif' -c 'qa!'`,
   );
-
-  try {
-    // Run nvim with TypeScript LSP test using TestTypescriptLSP command
-    // FIXME: this is a hack and we can't use auto installed cause it wont work in headless mode
-    // https://github.com/mason-org/mason-lspconfig.nvim/issues/456
-    // NOTE: this will catch breaking lua changes for neovim and exit with non-zero code
-    // and it should print out the error in the logs
-    await runCommand(
-      `${nvimBin} --headless -e -c "MasonInstall typescript-language-server" -c 'exe !!v:errmsg."cquit"'`,
-    );
-
-    console.log("\n\n");
-
-    // NOTE: run the test case for typescript LSP
-    await runCommand(
-      `${nvimBin} --headless -e -c "TestLSPTypescript" -c 'exe !!v:errmsg."cquit"' "/app/test/typescript/simple.ts"`,
-    );
-
-    if (!frozenLock) {
-      console.log("📝 Preparing lazy diff to see what changed...");
-
-      // NOTE: do the dif for the lock file
-      await runCommand(
-        `diff -u --color=always ${homeDir}/.config/nvim/lazy-lock.original.json ${homeDir}/.config/nvim/lazy-lock.json && echo $? || true`,
-      );
-    }
-
-    console.log("✅ Neovim test ran succesfully...");
-    await runCommand(`${nvimBin} -V1 -v`);
-  } catch (error) {
-    console.error("Error:", error);
-    process.exit(1);
+  const originalLock = path.join(source, ".config/nvim/lazy-lock.json");
+  const testLock = path.join(configDir, "lazy-lock.json");
+  if (frozenLock) {
+    // Bootstrap records its own lazy.nvim checkout in the writable lockfile.
+    fs.copyFileSync(originalLock, testLock);
   }
+  await runSpec("maintenance");
+  await runCommand(
+    `diff -u --color=always ${originalLock} ${testLock}${frozenLock ? "" : " || test $? -eq 1"}`,
+  );
+  await runSpec("editor");
 }

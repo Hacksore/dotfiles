@@ -39,8 +39,6 @@ return {
     local is_ci = vim.env.CI == "1"
     local language_servers = not is_ci and AUTO_INSTALL_LANGUAGE_SERVERS or {}
 
-    require("mason").setup()
-
     vim.diagnostic.config({ signs = { text = { " ", " ", " ", " " } } })
 
     vim.lsp.config("*", {

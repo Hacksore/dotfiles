@@ -54,55 +54,37 @@ config.keys = {
   },
 }
 
-local function center_window_once(window)
-  -- Early return if window is nil
-  if not window then
+-- WezTerm also fires this event when it first shows a GUI window.
+wezterm.on("window-config-reloaded", function(window)
+  local id = tostring(window:window_id())
+  if not wezterm.GLOBAL.windows_centered then
+    wezterm.GLOBAL.windows_centered = {}
+  end
+  if wezterm.GLOBAL.windows_centered[id] then
     return
   end
 
-  wezterm.GLOBAL.windows_centered = wezterm.GLOBAL.windows_centered or {}
-
-  local window_id = window:window_id() .. ""
-  if wezterm.GLOBAL.windows_centered[window_id] then
-    return
+  local screens = wezterm.gui.screens()
+  local screen = screens.active
+  local x, y = screen.x, screen.y
+  local size_scale, position_scale = 1, 1
+  if wezterm.target_triple:find("darwin") then
+    -- macOS reports bottom-left origins in each display's backing pixels.
+    -- set_position uses top-left coordinates in the primary display's pixels.
+    size_scale, position_scale = screen.scale, screens.main.scale
+    x = screen.x / size_scale
+    y = screens.main.height / position_scale - (screen.y + screen.height) / size_scale
   end
 
-  local screen = wezterm.gui.screens().active
-
-  -- Early return if screen is nil
-  if not screen then
-    return
-  end
-
-  local width = screen.width * 0.85
-  local height = screen.height * 0.85
-
-  -- Check if window has the required methods before calling them
-  if window.set_inner_size then
-    window:set_inner_size(width, height)
-  end
-
-  local dimensions = window:get_dimensions()
-  local x = (screen.width - dimensions.pixel_width) * 0.5
-  local y = (screen.height - dimensions.pixel_height) * 0.5
-
-  wezterm.GLOBAL.windows_centered[window_id] = true
-
-  -- Check if window has set_position method before calling it
-  if window.set_position then
-    window:set_position(x, y)
-  end
-end
-
-wezterm.on("update-status", function(window)
-  -- Add error handling around the function call
-  pcall(center_window_once, window)
-end)
-
-wezterm.on("gui-startup", function()
-  local _, _, window = wezterm.mux.spawn_window({})
-  -- Add error handling around the function call
-  pcall(center_window_once, window)
+  -- Round the 7.5% margins first so opposite edges have the same gap.
+  local margin_x = math.floor(screen.width / size_scale * 0.075 + 0.5)
+  local margin_y = math.floor(screen.height / size_scale * 0.075 + 0.5)
+  local width = screen.width - 2 * margin_x * size_scale
+  local height = screen.height - 2 * margin_y * size_scale
+  -- Move first so macOS has room to grow the window at its destination.
+  window:set_position((x + margin_x) * position_scale, (y + margin_y) * position_scale)
+  window:set_inner_size(width, height)
+  wezterm.GLOBAL.windows_centered[id] = true
 end)
 
 return config
